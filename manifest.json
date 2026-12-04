@@ -1,0 +1,28 @@
+{
+  "manifest_version": 2,
+  "name": "Winmail.dat Viewer",
+  "description": "Inspect and save files contained in Outlook winmail.dat attachments.",
+  "version": "1.0.0",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "winmail-viewer@drhanada",
+      "strict_min_version": "128.0"
+    }
+  },
+  "permissions": [
+    "messagesRead",
+    "accountsRead",
+    "downloads",
+    "storage"
+  ],
+  "background": {
+    "scripts": [
+      "src/tnef-parser.js",
+      "src/background.js"
+    ]
+  },
+  "message_display_action": {
+    "default_title": "View winmail.dat",
+    "default_popup": "src/popup.html"
+  }
+}
