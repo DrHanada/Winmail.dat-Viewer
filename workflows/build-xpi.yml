@@ -1,0 +1,44 @@
+name: Build Thunderbird XPI
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'manifest.json'
+      - 'src/**'
+      - 'icons/**'
+      - 'scripts/build_xpi.py'
+      - 'requirements.txt'
+      - '.github/workflows/build-xpi.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Install icon build dependency
+        run: python -m pip install -r requirements.txt
+      - name: Run tests
+        run: node --test
+      - name: Build XPI
+        run: python scripts/build_xpi.py
+      - name: Upload XPI artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: winmail-dat-viewer-${{ github.sha }}
+          path: dist/*.xpi
+          if-no-files-found: error
+          retention-days: 30

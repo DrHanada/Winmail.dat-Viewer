@@ -1,0 +1,10 @@
+{
+  "name": "winmail-dat-viewer",
+  "private": true,
+  "version": "0.5.2",
+  "description": "Build and test the Thunderbird Winmail.dat Viewer add-on",
+  "scripts": {
+    "test": "node --test",
+    "build": "python3 scripts/build_xpi.py"
+  }
+}
