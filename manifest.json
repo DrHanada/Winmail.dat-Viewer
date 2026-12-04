@@ -2,7 +2,7 @@
   "manifest_version": 2,
   "name": "Winmail.dat Viewer",
   "description": "Inspect and save files contained in Outlook winmail.dat attachments.",
-  "version": "0.1.0",
+  "version": "0.5.1",
   "browser_specific_settings": {
     "gecko": {
       "id": "winmail-viewer@drhanada",
