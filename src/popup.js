@@ -7,9 +7,9 @@ let messageId;
 let previewUrl;
 
 function bytesLabel(size) {
-  if (size < 1024) return `${size} B`;
-  if (size < 1024 * 1024) return `${(size / 1024).toFixed(1)} KiB`;
-  return `${(size / 1024 / 1024).toFixed(1)} MiB`;
+  if (size < 1024) return `${size} B / ${size} バイト`;
+  if (size < 1024 * 1024) return `${(size / 1024).toFixed(1)} KiB / ${(size / 1024).toFixed(1)} キロバイト`;
+  return `${(size / 1024 / 1024).toFixed(1)} MiB / ${(size / 1024 / 1024).toFixed(1)} メガバイト`;
 }
 
 function decodeBase64(value) {
@@ -25,11 +25,12 @@ function setStatus(text, isError = false) {
 }
 
 async function showPreview(file) {
-  setStatus(`${file.name} を読み込み中...`);
+  setStatus(`${file.name}: Loading / 読み込み中...`);
   const result = await browser.runtime.sendMessage({ type: "preview-winmail-file", messageId, fileId: file.id });
   if (result?.error) throw new Error(result.error);
   preview.replaceChildren();
   if (previewUrl) URL.revokeObjectURL(previewUrl);
+
   const bytes = decodeBase64(result.data);
   const extension = file.name.split(".").pop().toLowerCase();
   const imageTypes = { png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp", bmp: "image/bmp" };
@@ -48,7 +49,7 @@ async function showPreview(file) {
     preview.append(pre);
   } else {
     const note = document.createElement("p");
-    note.textContent = "この形式はポップアップでプレビューできません。保存ボタンで保存して開いてください。";
+    note.textContent = "Popup preview is unavailable for this format. Use SAVE / この形式はポップアップで表示できません。SAVEを使用してください。";
     preview.append(note);
   }
   preview.hidden = false;
@@ -57,58 +58,67 @@ async function showPreview(file) {
 
 async function load() {
   try {
-    // message_display_action has a message tab; browser_action uses the selected tab.
     const tabs = await browser.tabs.query({ active: true, currentWindow: true });
     const tab = tabs[0];
     const message = tab && await browser.messageDisplay.getDisplayedMessage(tab.id);
     if (!message) {
-      setStatus("メールを選択してから、ツールバーの「winmail.dat の内容を表示」をクリックしてください。", true);
+      setStatus("Select an email first / 先にメールを選択してください。", true);
       return;
     }
+
     messageId = message.id;
     const result = await browser.runtime.sendMessage({ type: "list-winmail", messageId });
     if (result?.error) throw new Error(result.error);
     if (!result?.found) {
-      setStatus("このメールに添付ファイルがありません。", true);
+      setStatus("winmail.dat was not found in this email / このメールにwinmail.datが見つかりません。", true);
       return;
     }
     if (!result.files.length) {
       const detail = result.errors?.length ? `\n${result.errors.join("\n")}` : "";
-      setStatus(`winmail.dat候補を${result.attachmentCount}件見つけましたが、内容を抽出できませんでした。${detail}`, true);
+      setStatus(`No extractable files found / 抽出可能なファイルが見つかりませんでした。${detail}`, true);
       return;
     }
 
-    setStatus(`${result.files.length}件を抽出しました。元メールの添付は変更されません。`);
+    setStatus(`Found ${result.files.length} file(s) / ${result.files.length}件のファイルが見つかりました。`);
+
     for (const file of result.files) {
       const row = document.createElement("li");
       const label = document.createElement("span");
       label.className = "name";
       label.textContent = `${file.name} (${bytesLabel(file.size)})`;
+
       const actions = document.createElement("span");
       actions.className = "actions";
+
       const previewButton = document.createElement("button");
-      previewButton.textContent = "表示";
-      previewButton.addEventListener("click", () => showPreview(file).catch((error) => setStatus(error.message, true)));
+      previewButton.textContent = "DISP";
+      previewButton.title = "Display / 表示";
+      previewButton.addEventListener("click", () => {
+        showPreview(file).catch((error) => setStatus(error.message, true));
+      });
+
       const saveButton = document.createElement("button");
-      saveButton.textContent = "保存";
+      saveButton.textContent = "SAVE";
+      saveButton.title = "Save / 保存";
       saveButton.addEventListener("click", async () => {
         saveButton.disabled = true;
         try {
           const saved = await browser.runtime.sendMessage({ type: "save-winmail-file", messageId, fileId: file.id });
           if (saved?.error) throw new Error(saved.error);
-          setStatus(`${file.name} の保存を開始しました。`);
+          setStatus(`Save started for ${file.name} / ${file.name}の保存を開始しました。`);
         } catch (error) {
           setStatus(error.message, true);
         } finally {
           saveButton.disabled = false;
         }
       });
+
       actions.append(previewButton, saveButton);
       row.append(label, actions);
       list.append(row);
     }
   } catch (error) {
-    setStatus(`エラー: ${error.message}`, true);
+    setStatus(`Error / エラー: ${error.message}`, true);
   }
 }
 

@@ -5,21 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>winmail.dat Viewer</title>
   <style>
-    /* Set a fixed minimum on both roots. A max-width based on the popup's
-       initial viewport can otherwise collapse Firefox/Thunderbird popups. */
     html, body {
       width: 600px !important;
       min-width: 600px !important;
       max-width: none !important;
       box-sizing: border-box;
     }
-    body {
-      font-family: system-ui, sans-serif;
-      min-height: 180px;
-      margin: 0;
-      padding: 16px;
-      overflow-x: hidden;
-    }
+    body { font-family: system-ui, sans-serif; min-height: 180px; margin: 0; padding: 16px; overflow-x: hidden; }
     h1 { font-size: 18px; margin: 0 0 8px; }
     #hint { color: #555; font-size: 13px; margin: 0 0 10px; }
     #status { white-space: pre-wrap; overflow-wrap: anywhere; color: #333; margin-bottom: 10px; }
@@ -36,10 +28,10 @@
 </head>
 <body>
   <h1>winmail.dat Viewer</h1>
-  <p id="hint">このアドオンはメール自体を書き換えません。下に抽出したファイルを表示します。</p>
-  <div id="status">メールを確認中...</div>
+  <p id="hint">Extracted files / 抽出されたファイル<br>The original email is not modified / 元のメールは変更されません。</p>
+  <div id="status">Checking email / メールを確認中...</div>
   <ul id="files"></ul>
-  <section id="preview" hidden aria-label="添付ファイルのプレビュー"></section>
+  <section id="preview" hidden aria-label="Extracted file preview / 抽出ファイルのプレビュー"></section>
   <script src="popup.js"></script>
 </body>
 </html>

@@ -2,7 +2,7 @@
   "manifest_version": 2,
   "name": "Winmail.dat Viewer",
   "description": "Inspect and save files contained in Outlook winmail.dat attachments.",
-  "version": "0.5.1",
+  "version": "0.5.2",
   "browser_specific_settings": {
     "gecko": {
       "id": "winmail-viewer@drhanada",
@@ -14,11 +14,11 @@
     "scripts": ["src/tnef-parser.js", "src/background.js"]
   },
   "browser_action": {
-    "default_title": "winmail.dat の内容を表示",
+    "default_title": "DISP winmail.dat",
     "default_popup": "src/popup.html"
   },
   "message_display_action": {
-    "default_title": "winmail.dat の内容を表示",
+    "default_title": "DISP winmail.dat",
     "default_popup": "src/popup.html"
   }
 }
