@@ -2,8 +2,8 @@
 
 /*
  * Parser for the MS-TNEF attribute stream.
- * Each attribute is: level (1), name (2), type (4), data length (4),
- * data bytes, checksum (2), all integer fields little-endian.
+ * Attribute layout: level (1), name (2), type (2), data length (4),
+ * data bytes, checksum (2). Integer fields are little-endian.
  */
 class TnefError extends Error {
   constructor(message) {
@@ -26,7 +26,6 @@ class TnefParser {
   }
 
   static decodeName(bytes) {
-    // TNEF attachment titles are commonly NUL-terminated ANSI strings.
     const nul = bytes.indexOf(0);
     const text = bytes.subarray(0, nul < 0 ? bytes.length : nul);
     let name = new TextDecoder("windows-1252").decode(text).trim();
@@ -59,12 +58,12 @@ class TnefParser {
     let recordCount = 0;
 
     while (offset < bytes.length) {
-      // A valid attribute header is 11 bytes, not 7: type is a DWORD
-      // between the attribute ID and the data length.
+      // TNEF's attribute type is a WORD (2 bytes), not a DWORD. The complete
+      // fixed header is therefore 9 bytes: 1 + 2 + 2 + 4.
       if (++recordCount > TnefParser.MAX_ATTRIBUTES) {
         throw new TnefError("The TNEF file contains too many records.");
       }
-      if (bytes.length - offset < 11) {
+      if (bytes.length - offset < 9) {
         if (bytes.subarray(offset).every((byte) => byte === 0)) break;
         throw new TnefError("The TNEF file ends in an incomplete attribute header.");
       }
@@ -72,8 +71,8 @@ class TnefParser {
       const level = bytes[offset++];
       const attributeId = TnefParser.u16(bytes, offset);
       offset += 2;
-      const attributeType = TnefParser.u32(bytes, offset);
-      offset += 4;
+      const attributeType = TnefParser.u16(bytes, offset);
+      offset += 2;
       const length = TnefParser.u32(bytes, offset);
       offset += 4;
 
@@ -82,13 +81,13 @@ class TnefParser {
       }
       const payload = bytes.subarray(offset, offset + length);
       offset += length;
-      // Checksums in real-world Outlook files are not always reliable.
+      // Some Outlook-compatible senders produce checksums that don't validate;
+      // consume the field but don't reject otherwise parseable attachment data.
       const checksum = TnefParser.u16(bytes, offset);
       offset += 2;
       void attributeType;
       void checksum;
 
-      // attAttachRenddata marks the start of an attachment's attribute set.
       if (level === 2 && attributeId === 0x9002) {
         current = { name: "", data: null };
         attachments.push(current);
@@ -96,7 +95,6 @@ class TnefParser {
       }
       if (level !== 2) continue;
 
-      // Recover attachment data even if rendition data is missing.
       if (!current && (attributeId === 0x8010 || attributeId === 0x800f)) {
         current = { name: "", data: null };
         attachments.push(current);
@@ -106,7 +104,6 @@ class TnefParser {
       if (attributeId === 0x8010) {
         current.name = TnefParser.decodeName(payload);
       } else if (attributeId === 0x800f) {
-        // attAttachData contains the original file bytes (e.g. PNG signature).
         current.data = payload.slice();
       }
     }

@@ -5,16 +5,15 @@ const assert = require("node:assert/strict");
 require("../src/tnef-parser.js");
 
 function record(level, id, payload, type = 6) {
-  // MS-TNEF attribute header includes a 4-byte attribute type between
-  // the 2-byte attribute ID and 4-byte data length.
-  const bytes = new Uint8Array(1 + 2 + 4 + 4 + payload.length + 2);
+  // Attribute type is a 16-bit WORD in the MS-TNEF stream.
+  const bytes = new Uint8Array(1 + 2 + 2 + 4 + payload.length + 2);
   const view = new DataView(bytes.buffer);
   bytes[0] = level;
   view.setUint16(1, id, true);
-  view.setUint32(3, type, true);
-  view.setUint32(7, payload.length, true);
-  bytes.set(payload, 11);
-  view.setUint16(11 + payload.length, 0, true);
+  view.setUint16(3, type, true);
+  view.setUint32(5, payload.length, true);
+  bytes.set(payload, 9);
+  view.setUint16(9 + payload.length, 0, true);
   return bytes;
 }
 
@@ -30,8 +29,7 @@ function fixture(records) {
   return result.buffer;
 }
 
-test("extracts attachment title and exact PNG bytes from a spec-shaped TNEF record", () => {
-  // PNG signature followed by representative image data bytes.
+test("extracts attachment title and exact PNG bytes from a TNEF stream", () => {
   const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3, 4]);
   const parsed = TnefParser.parse(fixture([
     record(2, 0x9002, new Uint8Array()),
@@ -60,6 +58,6 @@ test("keeps multiple TNEF attachments separate", () => {
 test("rejects invalid signatures and truncated attributes", () => {
   assert.throws(() => TnefParser.parse(new Uint8Array(6)), /signature/i);
   const header = new Uint8Array([0x78, 0x9f, 0x3e, 0x22, 0, 0]);
-  const malformed = new Uint8Array([...header, 2, 0x0f, 0x80, 6, 0, 0, 0, 20, 0, 0, 0, 1]);
+  const malformed = new Uint8Array([...header, 2, 0x0f, 0x80, 6, 0, 20, 0, 0, 0, 1]);
   assert.throws(() => TnefParser.parse(malformed), /truncated/i);
 });
