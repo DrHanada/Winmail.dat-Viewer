@@ -1,19 +1,23 @@
 # Winmail.dat Viewer
 
-Thunderbird add-on that locally extracts files from Outlook `winmail.dat` (MS-TNEF) attachments. It does not and cannot rewrite the original message or replace its attachment; extracted files are shown in the add-on popup and can be previewed or saved.
+Thunderbird add-on that locally extracts files from Outlook `winmail.dat` (MS-TNEF) attachments. It does not rewrite the original message.
+
+## Version 0.1.0
+
+The popup now has an explicit 600-pixel width and minimum width on both the document and body. This avoids the extremely narrow popup layout in some Thunderbird configurations.
 
 ## Use
 
-1. Install/reload the add-on, then restart Thunderbird if the old toolbar action remains.
+1. Reload or reinstall the add-on in Thunderbird.
 2. Select or open the email containing `winmail.dat`.
-3. Click the add-on's **winmail.dat の内容を表示** button in the message header or toolbar. If it is not visible, right-click the toolbar → **Customize…** and add **winmail.dat Viewer**.
-4. The popup displays extracted filenames. Use **表示** for supported image/text previews and **保存** to save an extracted file.
+3. Click **winmail.dat の内容を表示** in the message header or toolbar. If needed, use toolbar customization to add the add-on button.
+4. Use **表示** for supported image/text previews and **保存** to save an extracted file.
 
-The original `winmail.dat` remains attached and unchanged; this is normal. The add-on does not modify email contents.
+The original `winmail.dat` remains attached and unchanged.
 
-## Troubleshooting
+## Limitations
 
-The popup now reports whether no TNEF attachment was found or parsing failed, including the parser error. The parser supports the standard TNEF `attAttachRenddata`, `attAttachTitle`, and `attAttachData` attachment records. Unusual MAPI-only variants may need additional support. Inputs are limited to 100 MiB; in-popup preview is limited to 12 MiB.
+The parser supports standard TNEF attachment records. Some unusual MAPI-only variants may require additional support. Inputs are limited to 100 MiB and previews to 12 MiB.
 
 ## Tests
 
