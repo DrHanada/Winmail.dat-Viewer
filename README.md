@@ -1,21 +1,5 @@
-# Winmail.dat Viewer
+# AMO submission preparation
 
-Thunderbird add-on that extracts files from Outlook `winmail.dat` (MS-TNEF) attachments locally.
+See [AMO_SUBMISSION.md](AMO_SUBMISSION.md) for listing copy, permission and privacy disclosures, package build/test commands, and a manual submission checklist.
 
-## Version 0.5.2
-
-- Toolbar and message-header label: `DISP winmail.dat`
-- Bilingual popup text: Japanese and English
-- Extracted-file actions: `DISP` and `SAVE`
-- The original email remains unchanged
-
-## Use
-
-1. Reload or reinstall the add-on in Thunderbird.
-2. Open or select the email containing `winmail.dat`.
-3. Click **DISP winmail.dat**.
-4. Use **DISP** to preview a supported file or **SAVE** to save it.
-
-## License
-
-MPL-2.0
+Version 0.5.2 remains unchanged. Build the uploadable package with `python3 scripts/build_xpi.py`.
