@@ -1,62 +1,77 @@
 "use strict";
 
-function isWinmailAttachment(attachment) {
-  const name = (attachment.name || "").toLowerCase();
+function isPossibleTnef(attachment) {
+  const name = (attachment.name || "").trim().toLowerCase();
   const type = (attachment.contentType || "").split(";")[0].trim().toLowerCase();
-  return name === "winmail.dat" ||
-    (name.endsWith(".dat") && (type.includes("tnef") || type.includes("ms-tnef"))) ||
-    type === "application/ms-tnef" || type === "application/vnd.ms-tnef";
+  return name === "winmail.dat" || name.endsWith(".dat") ||
+    type.includes("tnef") || type.includes("ms-tnef");
 }
 
-function toBase64(bytes) {
+async function getCandidates(messageId) {
+  const attachments = await browser.messages.listAttachments(messageId);
+  return attachments.filter(isPossibleTnef);
+}
+
+async function parseSource(messageId, sourceIndex, sources) {
+  const attachment = sources[sourceIndex];
+  if (!attachment) throw new Error("winmail.dat 添付が見つかりません。メールを選び直してお試しください。");
+  const file = await browser.messages.getAttachmentFile(messageId, attachment.partName);
+  return TnefParser.parse(await file.arrayBuffer());
+}
+
+function asBase64(bytes) {
   let binary = "";
-  const chunkSize = 0x8000;
-  for (let offset = 0; offset < bytes.length; offset += chunkSize) {
-    binary += String.fromCharCode(...bytes.subarray(offset, offset + chunkSize));
+  for (let offset = 0; offset < bytes.length; offset += 0x8000) {
+    binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000));
   }
   return btoa(binary);
 }
 
-async function getExtractedFiles(messageId) {
-  const attachments = await browser.messages.listAttachments(messageId);
-  const sources = attachments.filter(isWinmailAttachment);
-  if (!sources.length) return { found: false, files: [] };
-
-  const files = [];
-  for (let sourceIndex = 0; sourceIndex < sources.length; sourceIndex++) {
-    const source = sources[sourceIndex];
-    const sourceFile = await browser.messages.getAttachmentFile(messageId, source.partName);
-    const parsed = TnefParser.parse(await sourceFile.arrayBuffer());
-    for (let fileIndex = 0; fileIndex < parsed.files.length; fileIndex++) {
-      const file = parsed.files[fileIndex];
-      files.push({
-        id: `${sourceIndex}:${fileIndex}`,
-        name: file.name,
-        size: file.size,
-        data: toBase64(file.data)
-      });
-    }
-  }
-  return { found: true, files };
-}
-
 browser.runtime.onMessage.addListener(async (message) => {
-  if (!message || !["list-winmail", "save-winmail-file"].includes(message.type)) return undefined;
+  if (!message || !["list-winmail", "preview-winmail-file", "save-winmail-file"].includes(message.type)) return undefined;
   try {
-    const result = await getExtractedFiles(message.messageId);
-    if (message.type === "list-winmail") return result;
+    const sources = await getCandidates(message.messageId);
+    if (!sources.length) return { found: false, files: [], attachmentCount: 0 };
 
-    const file = result.files.find((item) => item.id === message.fileId);
-    if (!file) return { saved: false, error: "The selected extracted file was not found." };
-    const binary = atob(file.data);
-    const bytes = new Uint8Array(binary.length);
-    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-    const blobUrl = URL.createObjectURL(new Blob([bytes], { type: "application/octet-stream" }));
-    await browser.downloads.download({ url: blobUrl, filename: file.name, saveAs: true });
-    // Revoke after the download manager has had time to consume the URL.
-    setTimeout(() => URL.revokeObjectURL(blobUrl), 60_000);
+    if (message.type === "list-winmail") {
+      const files = [];
+      const errors = [];
+      for (let sourceIndex = 0; sourceIndex < sources.length; sourceIndex++) {
+        try {
+          const parsed = await parseSource(message.messageId, sourceIndex, sources);
+          parsed.files.forEach((file, fileIndex) => files.push({
+            id: `${sourceIndex}:${fileIndex}`,
+            name: file.name,
+            size: file.size
+          }));
+        } catch (error) {
+          errors.push(`${sources[sourceIndex].name || "添付ファイル"}: ${error.message}`);
+        }
+      }
+      return { found: true, files, attachmentCount: sources.length, errors };
+    }
+
+    const [sourceText, fileText] = String(message.fileId || "").split(":");
+    const sourceIndex = Number(sourceText);
+    const fileIndex = Number(fileText);
+    if (!Number.isInteger(sourceIndex) || !Number.isInteger(fileIndex)) throw new Error("ファイルの指定が不正です。");
+    const parsed = await parseSource(message.messageId, sourceIndex, sources);
+    const file = parsed.files[fileIndex];
+    if (!file) throw new Error("抽出したファイルが見つかりません。もう一度メールを開いてください。");
+
+    if (message.type === "preview-winmail-file") {
+      if (file.size > 12 * 1024 * 1024) throw new Error("プレビューできる上限（12 MiB）を超えています。保存して開いてください。");
+      return { name: file.name, size: file.size, data: asBase64(file.data) };
+    }
+
+    const url = URL.createObjectURL(new Blob([file.data], { type: "application/octet-stream" }));
+    try {
+      await browser.downloads.download({ url, filename: file.name, saveAs: true });
+    } finally {
+      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    }
     return { saved: true };
   } catch (error) {
-    return { error: error.message || "Unable to read this winmail.dat file." };
+    return { error: error?.message || "winmail.dat を読み取れませんでした。" };
   }
 });

@@ -5,9 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>winmail.dat Viewer</title>
   <style>
-    body { font-family: system-ui, sans-serif; width: 460px; max-width: 90vw; min-height: 180px; margin: 0; padding: 12px; box-sizing: border-box; }
-    h1 { font-size: 16px; margin: 0 0 12px; }
-    #status { color: #555; margin-bottom: 10px; }
+    body { font-family: system-ui, sans-serif; width: 480px; max-width: 90vw; min-height: 180px; margin: 0; padding: 12px; box-sizing: border-box; }
+    h1 { font-size: 16px; margin: 0 0 8px; }
+    #hint { color: #555; font-size: 12px; margin: 0 0 10px; }
+    #status { white-space: pre-wrap; color: #333; margin-bottom: 10px; }
+    #status.error { color: #a40000; }
     ul { margin: 0; padding: 0; list-style: none; }
     li { display: flex; align-items: center; justify-content: space-between; gap: 8px; border-top: 1px solid #ddd; padding: 8px 0; }
     .name { overflow-wrap: anywhere; }
@@ -19,8 +21,9 @@
   </style>
 </head>
 <body>
-  <h1>winmail.dat 内のファイル</h1>
-  <div id="status">確認中...</div>
+  <h1>winmail.dat Viewer</h1>
+  <p id="hint">このアドオンはメール自体を書き換えません。下に抽出したファイルを表示します。</p>
+  <div id="status">メールを確認中...</div>
   <ul id="files"></ul>
   <section id="preview" hidden aria-label="添付ファイルのプレビュー"></section>
   <script src="popup.js"></script>

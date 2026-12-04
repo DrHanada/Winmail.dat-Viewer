@@ -1,34 +1,23 @@
 # Winmail.dat Viewer
 
-Thunderbird add-on that parses Outlook `winmail.dat` (MS-TNEF) attachments locally and lets you inspect and save their contents. The original message and its attachment are not modified; processing happens on the device.
+Thunderbird add-on that locally extracts files from Outlook `winmail.dat` (MS-TNEF) attachments. It does not and cannot rewrite the original message or replace its attachment; extracted files are shown in the add-on popup and can be previewed or saved.
 
-## Features
+## Use
 
-- Finds `winmail.dat` / MS-TNEF attachments in the displayed message
-- Parses standard TNEF attachment records (`attAttachRenddata`, `attAttachTitle`, and `attAttachData`)
-- Shows extracted filenames and sizes
-- Previews common image and text files inside the add-on
-- Saves extracted files through Thunderbird's download dialog
-- Does not upload message data to a server
+1. Install/reload the add-on, then restart Thunderbird if the old toolbar action remains.
+2. Select or open the email containing `winmail.dat`.
+3. Click the add-on's **winmail.dat の内容を表示** button in the message header or toolbar. If it is not visible, right-click the toolbar → **Customize…** and add **winmail.dat Viewer**.
+4. The popup displays extracted filenames. Use **表示** for supported image/text previews and **保存** to save an extracted file.
 
-## Install for testing
+The original `winmail.dat` remains attached and unchanged; this is normal. The add-on does not modify email contents.
 
-1. Open `about:debugging` in Thunderbird.
-2. Choose **This Thunderbird** → **Load Temporary Add-on**.
-3. Select `manifest.json` from this repository.
-4. Open a message containing `winmail.dat` and click the add-on button in the message header.
+## Troubleshooting
+
+The popup now reports whether no TNEF attachment was found or parsing failed, including the parser error. The parser supports the standard TNEF `attAttachRenddata`, `attAttachTitle`, and `attAttachData` attachment records. Unusual MAPI-only variants may need additional support. Inputs are limited to 100 MiB; in-popup preview is limited to 12 MiB.
 
 ## Tests
 
-With Node.js installed, run:
-
-```bash
-node --test
-```
-
-## Limitations
-
-The parser extracts standard TNEF `attAttachData` records. Unusual files that store attachment bytes only in proprietary MAPI properties may need additional support. Inputs larger than 100 MiB are rejected as a safety limit. Preview is provided for common raster images and plain-text formats; other file types can be saved and opened with an appropriate application.
+Run `node --test` with Node.js installed.
 
 ## License
 
