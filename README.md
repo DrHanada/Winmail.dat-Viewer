@@ -1,33 +1,34 @@
 # Winmail.dat Viewer
 
-Thunderbird add-on for viewing and saving files from Outlook `winmail.dat` (TNEF) attachments.
+Thunderbird add-on that parses Outlook `winmail.dat` (MS-TNEF) attachments locally and lets you inspect and save their contents. The original message and its attachment are not modified; processing happens on the device.
 
 ## Features
 
-- Finds `winmail.dat` and TNEF attachments in the displayed message
-- Parses TNEF locally in Thunderbird
-- Lists extracted filenames and sizes
-- Saves each extracted file using the browser download dialog
-- No server upload or external processing
+- Finds `winmail.dat` / MS-TNEF attachments in the displayed message
+- Parses standard TNEF attachment records (`attAttachRenddata`, `attAttachTitle`, and `attAttachData`)
+- Shows extracted filenames and sizes
+- Previews common image and text files inside the add-on
+- Saves extracted files through Thunderbird's download dialog
+- Does not upload message data to a server
 
-## Installation
+## Install for testing
 
 1. Open `about:debugging` in Thunderbird.
-2. Choose **This Thunderbird**.
-3. Select **Load Temporary Add-on**.
-4. Open `manifest.json` from this repository.
+2. Choose **This Thunderbird** → **Load Temporary Add-on**.
+3. Select `manifest.json` from this repository.
+4. Open a message containing `winmail.dat` and click the add-on button in the message header.
 
-## Build
+## Tests
 
-Package the repository contents with:
+With Node.js installed, run:
 
 ```bash
-zip -r -FS winmail-dat-viewer.xpi manifest.json src/*
+node --test
 ```
 
-## Development limits
+## Limitations
 
-The included parser intentionally covers common TNEF attachment properties but may not extract every proprietary or unusual TNEF variant. It can be extended with robust MIME/TNEF library support if needed.
+The parser extracts standard TNEF `attAttachData` records. Unusual files that store attachment bytes only in proprietary MAPI properties may need additional support. Inputs larger than 100 MiB are rejected as a safety limit. Preview is provided for common raster images and plain-text formats; other file types can be saved and opened with an appropriate application.
 
 ## License
 

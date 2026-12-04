@@ -1,90 +1,135 @@
 "use strict";
 
-/* A small, dependency-free TNEF parser for browser add-ons.
-   Supports common WINMAIL.DAT TNEF attachment records. */
-
+/*
+ * TNEF (MS-TNEF) attribute parser.
+ * TNEF record layout: level (1), attribute id (2), data length (4),
+ * attribute bytes, checksum (2). All integer fields are little-endian.
+ */
 class TnefError extends Error {
-  constructor(message) { super(message); this.name = "TnefError"; }
+  constructor(message) {
+    super(message);
+    this.name = "TnefError";
+  }
 }
 
 class TnefParser {
-  static decodeUtf16(bytes) {
-    let out = "";
-    for (let i = 0; i + 1 < bytes.length; i += 2) {
-      const code = bytes[i] | (bytes[i + 1] << 8);
-      out += String.fromCharCode(code);
-      if (code === 0) break;
+  static MAX_INPUT_BYTES = 100 * 1024 * 1024;
+  static MAX_ATTRIBUTES = 10000;
+
+  static u16(bytes, offset) {
+    return bytes[offset] | (bytes[offset + 1] << 8);
+  }
+
+  static u32(bytes, offset) {
+    return (bytes[offset] | (bytes[offset + 1] << 8) |
+      (bytes[offset + 2] << 16) | (bytes[offset + 3] << 24)) >>> 0;
+  }
+
+  static decodeName(bytes) {
+    // attAttachTitle is normally a NUL-terminated ANSI string. Outlook may
+    // write UTF-16LE in some variants, so recognize that form as well.
+    let end = bytes.indexOf(0);
+    if (end < 0) end = bytes.length;
+    const ansi = bytes.subarray(0, end);
+    let name = new TextDecoder("windows-1252").decode(ansi).trim();
+    if (!name || name.includes("\u0000")) {
+      try {
+        name = new TextDecoder("utf-16le").decode(bytes).replace(/\0.*$/s, "").trim();
+      } catch {
+        name = "";
+      }
     }
-    return out.replace(/\0.*$/, "").replace(/\r/g, "");
+    return name;
   }
 
   static sanitizeName(name) {
-    if (!name) return "attachment.bin";
-    let clean = name.split(/[\\/]/).pop().replace(/[\u0000-\u001f<>:"|?*]/g, "_").trim();
-    return clean || "attachment.bin";
+    const leaf = String(name || "").split(/[\\/]/).pop();
+    const safe = leaf.replace(/[\u0000-\u001f<>:"|?*]/g, "_").trim();
+    return safe && safe !== "." && safe !== ".." ? safe : "attachment.bin";
   }
 
   static parse(buffer) {
-    const bytes = new Uint8Array(buffer);
-    if (bytes.length < 6) throw new TnefError("The file is too small to be TNEF data.");
+    const bytes = buffer instanceof Uint8Array ? buffer : new Uint8Array(buffer);
+    if (bytes.byteLength > TnefParser.MAX_INPUT_BYTES) {
+      throw new TnefError("winmail.dat exceeds the 100 MiB safety limit.");
+    }
+    if (bytes.byteLength < 6) throw new TnefError("The file is too small to be TNEF data.");
 
-    const signature = bytes[0] | (bytes[1] << 8) | (bytes[2] << 16) | (bytes[3] << 24);
-    if (signature !== 0x223e9f78) throw new TnefError("This is not a valid TNEF winmail.dat file.");
+    if (TnefParser.u32(bytes, 0) !== 0x223e9f78) {
+      throw new TnefError("This attachment does not have a valid TNEF signature.");
+    }
 
-    const key = bytes[4] | (bytes[5] << 8);
+    const key = TnefParser.u16(bytes, 4);
+    const attachments = [];
+    let current = null;
     let offset = 6;
-    const files = [];
+    let attributeCount = 0;
 
-    const u16 = (p) => bytes[p] | (bytes[p + 1] << 8);
-    const u32 = (p) => (bytes[p] | (bytes[p + 1] << 8) | (bytes[p + 2] << 16) | (bytes[p + 3] << 24)) >>> 0;
+    while (offset < bytes.length) {
+      if (++attributeCount > TnefParser.MAX_ATTRIBUTES) {
+        throw new TnefError("The TNEF file contains too many records.");
+      }
+      if (bytes.length - offset < 9) {
+        // Permit trailing zero padding only; otherwise this is truncated data.
+        if (bytes.subarray(offset).every((byte) => byte === 0)) break;
+        throw new TnefError("The TNEF file ends in an incomplete record header.");
+      }
 
-    while (offset + 6 <= bytes.length) {
       const level = bytes[offset++];
-      const type = u16(offset); offset += 2;
-      const length = u32(offset); offset += 4;
-      if (length > bytes.length - offset) throw new TnefError("Invalid or truncated TNEF record length.");
+      const attributeId = TnefParser.u16(bytes, offset);
+      offset += 2;
+      const length = TnefParser.u32(bytes, offset);
+      offset += 4;
+      if (length > bytes.length - offset - 2) {
+        throw new TnefError("The TNEF file contains a truncated record.");
+      }
 
       const payload = bytes.subarray(offset, offset + length);
       offset += length;
-      if (offset < bytes.length && level === 0x01) {
-        // The TNEF checksum is present after the payload for message/attachment level records.
-      }
-      if (offset + 2 <= bytes.length) {
-        // TNEF records have a 2-byte checksum (ignored for extraction); advance it.
-        offset += 2;
+      const checksum = TnefParser.u16(bytes, offset);
+      offset += 2;
+
+      // A new attAttachRenddata record starts a separate attachment. Ignore
+      // the message-level version (level 1) of this attribute.
+      if (level === 2 && attributeId === 0x9002) {
+        current = { name: "", data: null };
+        attachments.push(current);
+        continue;
       }
 
-      if (level === 0x02 && (type === 0x3800 || type === 0x7809)) {
-        // 0x3800 = Atras, 0x7809 = Atrabsp; both are attachment-name data.
-        const name = TnefParser.decodeUtf16(payload);
-        files.push({ name, data: null, offset: 0 });
+      if (level !== 2) continue;
+
+      // If a sender omitted rendition data, still recover the attachment.
+      if (!current && (attributeId === 0x8010 || attributeId === 0x800f)) {
+        current = { name: "", data: null };
+        attachments.push(current);
+      }
+      if (!current) continue;
+
+      if (attributeId === 0x8010) {
+        current.name = TnefParser.decodeName(payload);
+      } else if (attributeId === 0x800f) {
+        // attAttachData (0x800F) contains the raw attachment bytes.
+        current.data = payload.slice();
       }
 
-      if (level === 0x02 && type === 0x680F) {
-        // Attachment data: next or previous attachment record association is handled below.
-        const target = files.length ? files[files.length - 1] : { name: "attachment.bin", data: null, offset: 0 };
-        if (!files.includes(target)) files.push(target);
-        target.data = payload.slice();
-      }
-
-      if (level === 0x02 && type === 0x780F) {
-        // Alternate attachment-data property.
-        const target = files.length ? files[files.length - 1] : { name: "attachment.bin", data: null, offset: 0 };
-        if (!files.includes(target)) files.push(target);
-        target.data = payload.slice();
-      }
+      // Checksum is intentionally not required to match: several Outlook
+      // implementations emit invalid checksums despite valid record content.
+      void checksum;
     }
 
-    const result = files
-      .filter((file) => file.data && file.data.byteLength > 0)
-      .map((file, index) => ({
-        name: TnefParser.sanitizeName(file.name || `attachment-${index + 1}.bin`),
-        data: file.data,
-        size: file.data.byteLength
+    const files = attachments
+      .filter((attachment) => attachment.data && attachment.data.byteLength > 0)
+      .map((attachment, index) => ({
+        name: TnefParser.sanitizeName(attachment.name || `attachment-${index + 1}.bin`),
+        data: attachment.data,
+        size: attachment.data.byteLength
       }));
 
-    if (!result.length) throw new TnefError("No extractable files were found in this winmail.dat.");
-    return { key, files: result };
+    if (!files.length) {
+      throw new TnefError("No attachment data was found in this winmail.dat file.");
+    }
+    return { key, files };
   }
 }
 

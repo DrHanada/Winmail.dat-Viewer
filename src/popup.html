@@ -5,20 +5,24 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>winmail.dat Viewer</title>
   <style>
-    :body { font-family: system-ui, sans-serif; }
-    body { width: 420px; min-height: 180px; margin: 0; padding: 12px; box-sizing: border-box; }
+    body { font-family: system-ui, sans-serif; width: 460px; max-width: 90vw; min-height: 180px; margin: 0; padding: 12px; box-sizing: border-box; }
     h1 { font-size: 16px; margin: 0 0 12px; }
     #status { color: #555; margin-bottom: 10px; }
     ul { margin: 0; padding: 0; list-style: none; }
     li { display: flex; align-items: center; justify-content: space-between; gap: 8px; border-top: 1px solid #ddd; padding: 8px 0; }
     .name { overflow-wrap: anywhere; }
+    .actions { display: flex; gap: 6px; flex: none; }
     button { cursor: pointer; }
+    #preview { border-top: 1px solid #ddd; margin-top: 8px; padding-top: 8px; max-height: 55vh; overflow: auto; }
+    #preview pre { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; }
+    .preview-image { display: block; max-width: 100%; max-height: 50vh; margin: auto; }
   </style>
 </head>
 <body>
   <h1>winmail.dat 内のファイル</h1>
   <div id="status">確認中...</div>
   <ul id="files"></ul>
+  <section id="preview" hidden aria-label="添付ファイルのプレビュー"></section>
   <script src="popup.js"></script>
 </body>
 </html>
