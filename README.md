@@ -8,7 +8,7 @@ The original email is not modified. Message attachment data is processed in the 
 
 ## Version
 
-0.6.0
+0.6.1
 
 ## Features
 
