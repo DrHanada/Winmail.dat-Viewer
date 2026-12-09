@@ -1,0 +1,102 @@
+{
+  "actionTitle": {
+    "message": "DISP winmail.dat"
+  },
+  "popupTitle": {
+    "message": "winmail.dat Viewer"
+  },
+  "hintExtractedFiles": {
+    "message": "Extracted files"
+  },
+  "hintOriginalUnchanged": {
+    "message": "The original email is not modified."
+  },
+  "statusChecking": {
+    "message": "Checking email..."
+  },
+  "statusSelectEmail": {
+    "message": "Select or open an email first."
+  },
+  "statusNoWinmail": {
+    "message": "No winmail.dat attachment was found in this email."
+  },
+  "statusNoFiles": {
+    "message": "No files could be extracted."
+  },
+  "statusFoundFiles": {
+    "message": "Found $COUNT$ file(s).",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "statusLoading": {
+    "message": "Loading..."
+  },
+  "statusSaveStarted": {
+    "message": "Started saving $FILE$.",
+    "placeholders": {
+      "file": {
+        "content": "$1"
+      }
+    }
+  },
+  "statusError": {
+    "message": "Error:"
+  },
+  "buttonDisplay": {
+    "message": "DISP"
+  },
+  "buttonDisplayTitle": {
+    "message": "Display / preview"
+  },
+  "buttonSave": {
+    "message": "SAVE"
+  },
+  "buttonSaveTitle": {
+    "message": "Save extracted file"
+  },
+  "previewUnsupported": {
+    "message": "Preview is not available for this file type. Use SAVE to save and open it."
+  },
+  "attachmentFallback": {
+    "message": "Attachment"
+  },
+  "errorAttachmentMissing": {
+    "message": "The winmail.dat attachment could not be found. Select the email again and retry."
+  },
+  "errorInvalidFileId": {
+    "message": "The selected file reference is invalid."
+  },
+  "errorExtractedFileMissing": {
+    "message": "The extracted file could not be found. Reopen the email and try again."
+  },
+  "errorPreviewTooLarge": {
+    "message": "This file is larger than the 12 MiB preview limit. Save it and open it with another application."
+  },
+  "errorTooSmall": {
+    "message": "The attachment is too small to be a TNEF file."
+  },
+  "errorInvalidSignature": {
+    "message": "The attachment does not have a valid TNEF signature."
+  },
+  "errorTruncatedAttribute": {
+    "message": "The TNEF file contains a truncated attribute."
+  },
+  "errorIncompleteHeader": {
+    "message": "The TNEF file ends with an incomplete attribute header."
+  },
+  "errorTooManyRecords": {
+    "message": "The TNEF file contains too many records."
+  },
+  "errorNoAttachmentData": {
+    "message": "No attachment data was found in this winmail.dat file."
+  },
+  "errorInputTooLarge": {
+    "message": "The winmail.dat file exceeds the 100 MiB safety limit."
+  },
+  "errorUnknown": {
+    "message": "An unexpected error occurred while processing the attachment."
+  }
+}

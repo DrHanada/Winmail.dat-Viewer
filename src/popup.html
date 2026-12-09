@@ -1,37 +1,115 @@
 <!doctype html>
-<html lang="ja">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>winmail.dat Viewer</title>
   <style>
-    html, body {
+    html,
+    body {
       width: 600px !important;
       min-width: 600px !important;
       max-width: none !important;
       box-sizing: border-box;
     }
-    body { font-family: system-ui, sans-serif; min-height: 180px; margin: 0; padding: 16px; overflow-x: hidden; }
-    h1 { font-size: 18px; margin: 0 0 8px; }
-    #hint { color: #555; font-size: 13px; margin: 0 0 10px; }
-    #status { white-space: pre-wrap; overflow-wrap: anywhere; color: #333; margin-bottom: 10px; }
-    #status.error { color: #a40000; }
-    ul { margin: 0; padding: 0; list-style: none; }
-    li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; border-top: 1px solid #ddd; padding: 10px 0; }
-    .name { min-width: 0; overflow-wrap: anywhere; }
-    .actions { display: flex; gap: 8px; flex: none; }
-    button { min-width: 64px; padding: 5px 10px; cursor: pointer; }
-    #preview { border-top: 1px solid #ddd; margin-top: 8px; padding-top: 8px; max-height: 55vh; overflow: auto; }
-    #preview pre { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; }
-    .preview-image { display: block; max-width: 100%; max-height: 50vh; margin: auto; }
+
+    body {
+      font-family: system-ui, sans-serif;
+      min-height: 180px;
+      margin: 0;
+      padding: 16px;
+      overflow-x: hidden;
+    }
+
+    h1 {
+      font-size: 18px;
+      margin: 0 0 8px;
+    }
+
+    #hint {
+      color: #555;
+      font-size: 13px;
+      margin: 0 0 10px;
+    }
+
+    #status {
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      color: #333;
+      margin-bottom: 10px;
+    }
+
+    #status.error {
+      color: #a40000;
+    }
+
+    ul {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    li {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 12px;
+      border-top: 1px solid #ddd;
+      padding: 10px 0;
+    }
+
+    .name {
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+
+    .actions {
+      display: flex;
+      gap: 8px;
+      flex: none;
+    }
+
+    button {
+      min-width: 64px;
+      padding: 5px 10px;
+      cursor: pointer;
+    }
+
+    #preview {
+      border-top: 1px solid #ddd;
+      margin-top: 8px;
+      padding-top: 8px;
+      max-height: 55vh;
+      overflow: auto;
+    }
+
+    #preview pre {
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      margin: 0;
+    }
+
+    .preview-image {
+      display: block;
+      max-width: 100%;
+      max-height: 50vh;
+      margin: auto;
+    }
   </style>
 </head>
 <body>
-  <h1>winmail.dat Viewer</h1>
-  <p id="hint">Extracted files / 抽出されたファイル<br>The original email is not modified / 元のメールは変更されません。</p>
-  <div id="status">Checking email / メールを確認中...</div>
+  <h1 data-i18n="popupTitle"></h1>
+  <p id="hint">
+    <span data-i18n="hintExtractedFiles"></span><br>
+    <span data-i18n="hintOriginalUnchanged"></span>
+  </p>
+  <div id="status" data-i18n="statusChecking"></div>
   <ul id="files"></ul>
-  <section id="preview" hidden aria-label="Extracted file preview / 抽出ファイルのプレビュー"></section>
+  <section
+    id="preview"
+    hidden
+    data-i18n-aria-label="popupTitle"
+  ></section>
   <script src="popup.js"></script>
 </body>
 </html>

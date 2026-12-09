@@ -1,27 +1,64 @@
 # Winmail.dat Viewer
 
-Thunderbird add-on to inspect and save files contained in Outlook `winmail.dat` attachments. The icon is a vector document-and-magnifier design based on the provided reference image. The XPI is generated automatically by GitHub Actions.
+Thunderbird extension that processes Outlook `winmail.dat` (MS-TNEF) attachments locally.
 
-## Version 0.6.0
+The extension lists the files contained in a selected email's `winmail.dat` attachment. Supported text and image files can be previewed, and any extracted file can be saved through Thunderbird's download interface.
 
-- Adds the document inspection icon to the add-on and toolbar actions.
-- GitHub Actions builds an XPI on pushes to `main` that change add-on/build files, and on manual workflow dispatch.
-- The generated XPI is available as a downloadable Actions artifact.
+The original email is not modified. Message attachment data is processed in the add-on and is not sent to a remote server.
 
-## Download the XPI from GitHub Actions
+## Version
 
-1. Open the repository's **Actions** tab.
-2. Select **Build Thunderbird XPI**.
-3. Open the latest successful run for the commit you want.
-4. Under **Artifacts**, download `winmail-dat-viewer-<commit-sha>`.
-5. Extract the downloaded artifact ZIP; it contains `winmail-dat-viewer-0.6.0.xpi`.
+0.6.0
 
-To trigger a build manually, open **Actions → Build Thunderbird XPI → Run workflow**. The workflow runs the Node.js tests, generates PNG icon sizes from the committed SVG source, packages the XPI, then uploads it as an artifact for 30 days.
+## Features
 
-## Reflecting local changes to the GitHub repository (Windows)
+- Detects Outlook `winmail.dat` / MS-TNEF attachments in the displayed message
+- Parses standard TNEF attachment records
+- Extracts filenames and raw attachment data
+- Lists extracted filenames and sizes
+- Previews supported image and text files
+- Saves extracted files using `browser.downloads.download`
+- Supports Japanese and English popup text
+- Uses a 600-pixel popup width
+- Processes attachments locally in Thunderbird
+- Does not modify or delete the original email
 
-Install Git for Windows, then open PowerShell and run:
+## Source layout
 
-```powershell
-git clone https://github.com/DrHanada/Winmail.dat-Viewer.git
-cd Winmail.dat-Viewer
+- `manifest.json` — extension manifest and permissions
+- `src/background.js` — Thunderbird attachment access and save operations
+- `src/tnef-parser.js` — MS-TNEF parsing
+- `src/popup.html` — popup layout
+- `src/popup.js` — popup and extracted-file controls
+- `icons/winmail-viewer.svg` — icon source
+- `scripts/build_xpi.py` — icon rasterization and XPI packaging
+- `requirements.txt` — Python build dependency
+- `package.json` — Node.js test/build commands
+- `tests/` — parser tests
+- `LICENSE` — Mozilla Public License 2.0
+- `AMO_SUBMISSION.md` — AMO submission notes
+
+Generated PNG files and XPI archives are build products and are not source files.
+
+## Requirements
+
+The build was designed for:
+
+- Python 3.12
+- Node.js 20
+- CairoSVG 2.7.1
+- No JavaScript transpiler
+- No bundler
+- No minification
+- No obfuscation
+- No third-party JavaScript runtime library
+
+A stable internet connection may be needed to install build dependencies.
+
+## Install build dependencies
+
+From the repository root:
+
+```sh
+python -m pip install -r requirements.txt
+npm install

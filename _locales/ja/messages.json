@@ -1,0 +1,92 @@
+{
+  "actionTitle": {
+    "message": "DISP winmail.dat"
+  },
+  "popupTitle": {
+    "message": "winmail.dat Viewer"
+  },
+  "hintExtractedFiles": {
+    "message": "抽出されたファイル"
+  },
+  "hintOriginalUnchanged": {
+    "message": "元のメールは変更されません。"
+  },
+  "statusChecking": {
+    "message": "メールを確認中..."
+  },
+  "statusSelectEmail": {
+    "message": "先にメールを選択または開いてください。"
+  },
+  "statusNoWinmail": {
+    "message": "このメールにwinmail.dat添付ファイルが見つかりません。"
+  },
+  "statusNoFiles": {
+    "message": "抽出可能なファイルが見つかりませんでした。"
+  },
+  "statusFoundFiles": {
+    "message": "$COUNT$件のファイルが見つかりました。"
+  },
+  "statusLoading": {
+    "message": "読み込み中..."
+  },
+  "statusSaveStarted": {
+    "message": "$FILE$ の保存を開始しました。"
+  },
+  "statusError": {
+    "message": "エラー:"
+  },
+  "buttonDisplay": {
+    "message": "DISP"
+  },
+  "buttonDisplayTitle": {
+    "message": "表示・プレビュー"
+  },
+  "buttonSave": {
+    "message": "SAVE"
+  },
+  "buttonSaveTitle": {
+    "message": "抽出したファイルを保存"
+  },
+  "previewUnsupported": {
+    "message": "この形式はプレビューできません。SAVEで保存してから対応アプリで開いてください。"
+  },
+  "attachmentFallback": {
+    "message": "添付ファイル"
+  },
+  "errorAttachmentMissing": {
+    "message": "winmail.dat添付ファイルが見つかりません。メールを選び直して再試行してください。"
+  },
+  "errorInvalidFileId": {
+    "message": "選択したファイルの指定が不正です。"
+  },
+  "errorExtractedFileMissing": {
+    "message": "抽出したファイルが見つかりません。メールを開き直して再試行してください。"
+  },
+  "errorPreviewTooLarge": {
+    "message": "ファイルがプレビュー上限の12 MiBを超えています。保存して別のアプリで開いてください。"
+  },
+  "errorTooSmall": {
+    "message": "添付ファイルが小さすぎるため、TNEFファイルとして解析できません。"
+  },
+  "errorInvalidSignature": {
+    "message": "有効なTNEF署名が見つかりません。"
+  },
+  "errorTruncatedAttribute": {
+    "message": "TNEFファイルの属性データが途中で切れています。"
+  },
+  "errorIncompleteHeader": {
+    "message": "TNEFファイルの属性ヘッダーが途中で切れています。"
+  },
+  "errorTooManyRecords": {
+    "message": "TNEFファイルのレコード数が上限を超えています。"
+  },
+  "errorNoAttachmentData": {
+    "message": "winmail.dat内に添付データが見つかりません。"
+  },
+  "errorInputTooLarge": {
+    "message": "winmail.datが安全上限の100 MiBを超えています。"
+  },
+  "errorUnknown": {
+    "message": "添付ファイルの処理中に予期しないエラーが発生しました。"
+  }
+}
