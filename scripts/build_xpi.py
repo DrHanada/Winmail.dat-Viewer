@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build a clean XPI for Thunderbird AMO submission."""
+"""Build and validate a clean XPI for Thunderbird AMO submission."""
 
 from pathlib import Path
 import json
@@ -35,11 +35,7 @@ def generate_icons():
 
 
 def package_files():
-    files = [
-        MANIFEST,
-        ROOT / "LICENSE"
-    ]
-
+    files = [MANIFEST, ROOT / "LICENSE"]
     files.extend(sorted((ROOT / "src").glob("*")))
     files.extend(sorted((ROOT / "_locales").glob("*/messages.json")))
     files.extend(
@@ -52,41 +48,77 @@ def package_files():
         for path in files
         if not path.is_file()
     ]
-
     if missing:
         raise SystemExit("Missing package files: " + ", ".join(missing))
 
     return files
 
 
-def main():
-    manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
-    version = manifest.get("version")
+def validate_locales(manifest):
+    default_locale = manifest.get("default_locale")
+    if not default_locale:
+        raise SystemExit("manifest.json must declare default_locale")
 
+    locale_dir = ROOT / "_locales"
+    locale_files = sorted(locale_dir.glob("*/messages.json"))
+    if not locale_files:
+        raise SystemExit("No _locales/*/messages.json files were found")
+
+    loaded = {}
+    for path in locale_files:
+        try:
+            loaded[path.parent.name] = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as exc:
+            raise SystemExit(f"Invalid locale JSON in {path.relative_to(ROOT)}: {exc}") from exc
+
+    if default_locale not in loaded:
+        raise SystemExit(
+            f"Missing default locale file: _locales/{default_locale}/messages.json"
+        )
+
+    default_messages = loaded[default_locale]
+    for locale, messages in loaded.items():
+        for key, entry in messages.items():
+            if not isinstance(entry, dict) or not isinstance(entry.get("message"), str):
+                raise SystemExit(f"Invalid message entry '{key}' in locale '{locale}'")
+
+            message = entry["message"]
+            placeholders = entry.get("placeholders", {})
+            for placeholder in __import__("re").findall(r"\$([A-Z][A-Z0-9_]*)\$", message):
+                placeholder_key = placeholder.lower()
+                if placeholder_key not in placeholders:
+                    raise SystemExit(
+                        f"Missing placeholder '{placeholder_key}' for '{key}' in locale '{locale}'"
+                    )
+
+        missing_keys = set(default_messages) - set(messages)
+        if missing_keys:
+            raise SystemExit(
+                f"Locale '{locale}' is missing keys: {', '.join(sorted(missing_keys))}"
+            )
+
+
+def main():
+    try:
+        manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise SystemExit(f"Invalid manifest.json: {exc}") from exc
+
+    version = manifest.get("version")
     if not version:
         raise SystemExit("manifest.json has no version")
 
     if manifest.get("manifest_version") != 2:
-        raise SystemExit(
-            "Unexpected manifest version; review before packaging"
-        )
+        raise SystemExit("Unexpected manifest version; review before packaging")
 
-    if manifest.get("default_locale") != "en_US":
-        raise SystemExit(
-            "manifest.json must declare default_locale as en_US"
-        )
-
+    validate_locales(manifest)
     generate_icons()
     files = package_files()
 
     DIST.mkdir(exist_ok=True)
     output = DIST / f"winmail-dat-viewer-{version}.xpi"
 
-    with zipfile.ZipFile(
-        output,
-        "w",
-        compression=zipfile.ZIP_DEFLATED
-    ) as archive:
+    with zipfile.ZipFile(output, "w", compression=zipfile.ZIP_DEFLATED) as archive:
         for path in files:
             archive.write(path, path.relative_to(ROOT).as_posix())
 
@@ -97,7 +129,7 @@ def main():
         "src/popup.html",
         "src/popup.js",
         "LICENSE",
-        "_locales/en_US/messages.json",
+        f"_locales/{manifest['default_locale']}/messages.json",
         "_locales/ja/messages.json"
     ]
     required.extend(
@@ -110,6 +142,14 @@ def main():
         for name in required:
             if name not in names:
                 raise SystemExit(f"Invalid XPI: missing {name}")
+
+        try:
+            json.loads(archive.read("manifest.json"))
+            for name in names:
+                if name.startswith("_locales/") and name.endswith("/messages.json"):
+                    json.loads(archive.read(name))
+        except json.JSONDecodeError as exc:
+            raise SystemExit(f"Invalid JSON packaged in XPI: {exc}") from exc
 
     print(f"Created {output.relative_to(ROOT)}")
 

@@ -23,22 +23,25 @@
   "statusNoFiles": {
     "message": "抽出可能なファイルが見つかりませんでした。"
   },
-"statusFoundFiles": {
-  "message": "$COUNT$件のファイルが見つかりました。",
-  "placeholders": {
-    "count": {
-      "content": "$1"
+  "statusFoundFiles": {
+    "message": "$COUNT$件のファイルが見つかりました。",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
     }
-  }
-},
-"statusSaveStarted": {
-  "message": "$FILE$ の保存を開始しました。",
-  "placeholders": {
-    "file": {
-      "content": "$1"
+  },
+  "statusLoading": {
+    "message": "読み込み中..."
+  },
+  "statusSaveStarted": {
+    "message": "$FILE$ の保存を開始しました。",
+    "placeholders": {
+      "file": {
+        "content": "$1"
+      }
     }
-  }
-}
+  },
   "statusError": {
     "message": "エラー:"
   },
