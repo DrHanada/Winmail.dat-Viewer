@@ -1,12 +1,11 @@
-# AMO submission preparation (version 0.6.0)
+# AMO submission preparation (version 0.6.1)
 
-This repository includes a GitHub Actions workflow that builds a versioned XPI artifact. The maintainer still needs to upload the artifact and submit it through their own AMO account.
+The add-on package is built by GitHub Actions or by running the local build command. Submit the generated XPI to AMO; do not attach the source archive unless the reviewer specifically requests it.
 
 ## Build and validate
 
-GitHub Actions runs tests, rasterizes the icon source to the PNG sizes declared in the manifest, builds the XPI, and retains the artifact for 30 days. See [README.md](README.md) for how to download the artifact. For a local build, install Python, Node.js, and the dependency in `requirements.txt`, then run:
+Requirements: Python 3.12 and Node.js 20.
 
 ```sh
 node --test
-python -m pip install -r requirements.txt
 python scripts/build_xpi.py

@@ -11,9 +11,9 @@
     }
   },
   "icons": {
-    "32": "icons/winmail-viewer-32.png",
-    "48": "icons/winmail-viewer-48.png",
-    "96": "icons/winmail-viewer-96.png"
+    "32": "icons/icon-32.png",
+    "64": "icons/icon-64.png",
+    "128": "icons/icon-128.png"
   },
   "permissions": [
     "messagesRead",
@@ -28,16 +28,16 @@
   "browser_action": {
     "default_title": "__MSG_actionTitle__",
     "default_icon": {
-      "32": "icons/winmail-viewer-32.png",
-      "48": "icons/winmail-viewer-48.png"
+      "32": "icons/icon-32.png",
+      "64": "icons/icon-64.png"
     },
     "default_popup": "src/popup.html"
   },
   "message_display_action": {
     "default_title": "__MSG_actionTitle__",
     "default_icon": {
-      "32": "icons/winmail-viewer-32.png",
-      "48": "icons/winmail-viewer-48.png"
+      "32": "icons/icon-32.png",
+      "64": "icons/icon-64.png"
     },
     "default_popup": "src/popup.html"
   }

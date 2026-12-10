@@ -3,55 +3,14 @@
 
 from pathlib import Path
 import json
+import re
+import struct
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = ROOT / "manifest.json"
 DIST = ROOT / "dist"
-ICON_SIZES = (32, 48, 96)
-
-
-def generate_icons():
-    try:
-        import cairosvg
-    except ImportError as exc:
-        raise SystemExit(
-            "CairoSVG is required. Install it with: "
-            "python -m pip install -r requirements.txt"
-        ) from exc
-
-    source = ROOT / "icons" / "winmail-viewer.svg"
-    if not source.is_file():
-        raise SystemExit("Missing icon source: icons/winmail-viewer.svg")
-
-    for size in ICON_SIZES:
-        target = ROOT / "icons" / f"winmail-viewer-{size}.png"
-        cairosvg.svg2png(
-            url=str(source),
-            write_to=str(target),
-            output_width=size,
-            output_height=size
-        )
-
-
-def package_files():
-    files = [MANIFEST, ROOT / "LICENSE"]
-    files.extend(sorted((ROOT / "src").glob("*")))
-    files.extend(sorted((ROOT / "_locales").glob("*/messages.json")))
-    files.extend(
-        ROOT / "icons" / f"winmail-viewer-{size}.png"
-        for size in ICON_SIZES
-    )
-
-    missing = [
-        str(path.relative_to(ROOT))
-        for path in files
-        if not path.is_file()
-    ]
-    if missing:
-        raise SystemExit("Missing package files: " + ", ".join(missing))
-
-    return files
+ICON_SIZES = (32, 64, 128)
 
 
 def validate_locales(manifest):
@@ -69,7 +28,9 @@ def validate_locales(manifest):
         try:
             loaded[path.parent.name] = json.loads(path.read_text(encoding="utf-8"))
         except (OSError, json.JSONDecodeError) as exc:
-            raise SystemExit(f"Invalid locale JSON in {path.relative_to(ROOT)}: {exc}") from exc
+            raise SystemExit(
+                f"Invalid locale JSON in {path.relative_to(ROOT)}: {exc}"
+            ) from exc
 
     if default_locale not in loaded:
         raise SystemExit(
@@ -80,22 +41,76 @@ def validate_locales(manifest):
     for locale, messages in loaded.items():
         for key, entry in messages.items():
             if not isinstance(entry, dict) or not isinstance(entry.get("message"), str):
-                raise SystemExit(f"Invalid message entry '{key}' in locale '{locale}'")
+                raise SystemExit(
+                    f"Invalid message entry '{key}' in locale '{locale}'"
+                )
 
-            message = entry["message"]
             placeholders = entry.get("placeholders", {})
-            for placeholder in __import__("re").findall(r"\$([A-Z][A-Z0-9_]*)\$", message):
+            for placeholder in re.findall(
+                r"\$([A-Z][A-Z0-9_]*)\$", entry["message"]
+            ):
                 placeholder_key = placeholder.lower()
                 if placeholder_key not in placeholders:
                     raise SystemExit(
-                        f"Missing placeholder '{placeholder_key}' for '{key}' in locale '{locale}'"
+                        f"Missing placeholder '{placeholder_key}' for '{key}' "
+                        f"in locale '{locale}'"
                     )
 
         missing_keys = set(default_messages) - set(messages)
         if missing_keys:
             raise SystemExit(
-                f"Locale '{locale}' is missing keys: {', '.join(sorted(missing_keys))}"
+                f"Locale '{locale}' is missing keys: "
+                f"{', '.join(sorted(missing_keys))}"
             )
+
+
+def validate_icon(path, expected_size):
+    try:
+        with path.open("rb") as icon:
+            header = icon.read(24)
+    except OSError as exc:
+        raise SystemExit(f"Cannot read icon {path.relative_to(ROOT)}: {exc}") from exc
+
+    if len(header) != 24 or header[:8] != b"\x89PNG\r\n\x1a\n":
+        raise SystemExit(f"Invalid PNG icon: {path.relative_to(ROOT)}")
+
+    width, height = struct.unpack(">II", header[16:24])
+    if (width, height) != (expected_size, expected_size):
+        raise SystemExit(
+            f"Icon {path.relative_to(ROOT)} must be {expected_size}x{expected_size}; "
+            f"found {width}x{height}"
+        )
+
+
+def package_files(manifest):
+    files = [MANIFEST, ROOT / "LICENSE"]
+    files.extend(sorted((ROOT / "src").glob("*")))
+    files.extend(sorted((ROOT / "_locales").glob("*/messages.json")))
+
+    icon_paths = []
+    for size in ICON_SIZES:
+        path = ROOT / "icons" / f"icon-{size}.png"
+        validate_icon(path, size)
+        icon_paths.append(path)
+
+    files.extend(icon_paths)
+
+    missing = [
+        str(path.relative_to(ROOT))
+        for path in files
+        if not path.is_file()
+    ]
+    if missing:
+        raise SystemExit("Missing package files: " + ", ".join(missing))
+
+    for size in ICON_SIZES:
+        expected = f"icons/icon-{size}.png"
+        if manifest.get("icons", {}).get(str(size)) != expected:
+            raise SystemExit(
+                f"manifest.json icons[{size}] must point to {expected}"
+            )
+
+    return files
 
 
 def main():
@@ -112,8 +127,7 @@ def main():
         raise SystemExit("Unexpected manifest version; review before packaging")
 
     validate_locales(manifest)
-    generate_icons()
-    files = package_files()
+    files = package_files(manifest)
 
     DIST.mkdir(exist_ok=True)
     output = DIST / f"winmail-dat-viewer-{version}.xpi"
@@ -132,10 +146,7 @@ def main():
         f"_locales/{manifest['default_locale']}/messages.json",
         "_locales/ja/messages.json"
     ]
-    required.extend(
-        f"icons/winmail-viewer-{size}.png"
-        for size in ICON_SIZES
-    )
+    required.extend(f"icons/icon-{size}.png" for size in ICON_SIZES)
 
     with zipfile.ZipFile(output) as archive:
         names = set(archive.namelist())
@@ -144,10 +155,22 @@ def main():
                 raise SystemExit(f"Invalid XPI: missing {name}")
 
         try:
-            json.loads(archive.read("manifest.json"))
+            packaged_manifest = json.loads(archive.read("manifest.json"))
             for name in names:
                 if name.startswith("_locales/") and name.endswith("/messages.json"):
                     json.loads(archive.read(name))
+
+            for size in ICON_SIZES:
+                icon_name = f"icons/icon-{size}.png"
+                data = archive.read(icon_name)
+                if data[:8] != b"\x89PNG\r\n\x1a\n":
+                    raise SystemExit(f"Invalid PNG packaged in XPI: {icon_name}")
+                width, height = struct.unpack(">II", data[16:24])
+                if (width, height) != (size, size):
+                    raise SystemExit(f"Incorrect icon dimensions in XPI: {icon_name}")
+
+            if packaged_manifest.get("version") != version:
+                raise SystemExit("XPI manifest version does not match package filename")
         except json.JSONDecodeError as exc:
             raise SystemExit(f"Invalid JSON packaged in XPI: {exc}") from exc
 

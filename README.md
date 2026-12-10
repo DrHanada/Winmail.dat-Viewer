@@ -62,3 +62,11 @@ From the repository root:
 ```sh
 python -m pip install -r requirements.txt
 npm install
+
+## Build the XPI
+
+Requirements: Python 3.12 and Node.js 20. The build uses the PNG icon files already in `icons/`; it does not rasterize an SVG or require CairoSVG.
+
+```sh
+node --test
+python scripts/build_xpi.py
